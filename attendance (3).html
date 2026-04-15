@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>행사 출석 체크 🎉</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+
+:root {
+  --blue: #6366f1; --pink: #ec4899;
+  --green: #10b981; --teal: #14b8a6;
+  --red: #f43f5e; --amber: #f59e0b;
+  --bg: #f0f4ff;
+  --white: #ffffff;
+  --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+  --gray-400: #94a3b8; --gray-600: #475569; --gray-800: #1e293b;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.07);
+  --shadow-md: 0 4px 20px rgba(0,0,0,0.10);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.13);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family:'Noto Sans KR',sans-serif;
+  background:var(--bg);
+  min-height:100vh;
+  display:flex; flex-direction:column; align-items:center;
+}
+body::before {
+  content:''; position:fixed;
+  width:340px; height:340px; top:-100px; right:-100px;
+  background:radial-gradient(circle,#fce7f3,#e0f2fe);
+  border-radius:50%; opacity:0.65; pointer-events:none; z-index:0;
+}
+body::after {
+  content:''; position:fixed;
+  width:280px; height:280px; bottom:-70px; left:-70px;
+  background:radial-gradient(circle,#d1fae5,#ede9fe);
+  border-radius:50%; opacity:0.65; pointer-events:none; z-index:0;
+}
+.app { width:100%; max-width:460px; min-height:100vh; position:relative; z-index:1; padding-bottom:48px; }
+
+/* HEADER */
+.header {
+  background:var(--white); border-bottom:2px solid var(--gray-200);
+  padding:20px 24px 16px; text-align:center;
+  box-shadow:var(--shadow-sm); position:sticky; top:0; z-index:100;
+}
+.hdr-emoji { font-size:30px; display:block; margin-bottom:2px; animation:bounce 2.2s ease-in-out infinite; }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.header h1 { font-size:18px; font-weight:900; color:var(--gray-800); letter-spacing:-0.4px; }
+.header-sub { font-size:11px; color:var(--gray-400); margin-top:2px; }
+
+/* NAV */
+.nav {
+  display:flex; background:var(--white);
+  border-bottom:2px solid var(--gray-200);
+  padding:8px 12px; gap:8px;
+  position:sticky; top:90px; z-index:99;
+}
+.nav-btn {
+  flex:1; padding:10px 8px;
+  background:var(--gray-100); border:none; border-radius:12px;
+  color:var(--gray-600); font-family:inherit; font-size:13px; font-weight:700;
+  cursor:pointer; transition:all 0.22s cubic-bezier(.34,1.56,.64,1);
+}
+.nav-btn.active {
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  color:white; box-shadow:0 4px 14px rgba(99,102,241,0.4); transform:scale(1.04);
+}
+
+/* VIEWS */
+.view { display:none; padding:20px 16px; animation:fadeUp 0.3s ease; }
+.view.active { display:block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+/* STEPS */
+.steps-row { display:flex; align-items:center; justify-content:center; margin-bottom:24px; }
+.step-item { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.step-circle {
+  width:34px; height:34px; border-radius:50%;
+  background:var(--gray-200); color:var(--gray-400);
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:800;
+  transition:all 0.3s cubic-bezier(.34,1.56,.64,1);
+}
+.step-circle.active {
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  color:white; box-shadow:0 4px 14px rgba(99,102,241,0.4); transform:scale(1.18);
+}
+.step-circle.done { background:linear-gradient(135deg,var(--green),var(--teal)); color:white; }
+.step-lbl { font-size:10px; font-weight:700; color:var(--gray-400); }
+.step-lbl.active { color:var(--blue); }
+.step-lbl.done { color:var(--green); }
+.step-line { width:36px; height:2px; background:var(--gray-200); margin:0 4px 16px; border-radius:2px; transition:background 0.3s; }
+.step-line.done { background:linear-gradient(90deg,var(--green),var(--teal)); }
+
+/* SEC TITLE */
+.sec-title { font-size:11px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray-400); margin-bottom:11px; padding-left:2px; }
+
+/* GRADE */
+.grade-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:8px; }
+.grade-btn {
+  background:var(--white); border:2px solid var(--gray-200); border-radius:16px;
+  padding:18px 8px; display:flex; flex-direction:column; align-items:center; gap:5px;
+  cursor:pointer; transition:all 0.22s cubic-bezier(.34,1.56,.64,1); box-shadow:var(--shadow-sm);
+}
+.grade-btn:hover { transform:translateY(-3px) scale(1.03); box-shadow:var(--shadow-md); }
+.grade-btn .g-em { font-size:26px; }
+.grade-btn .g-lb { font-size:15px; font-weight:800; color:var(--gray-800); }
+.grade-btn.selected { border-color:transparent; transform:translateY(-4px) scale(1.06); box-shadow:0 8px 24px rgba(0,0,0,0.14); }
+.grade-btn:nth-child(1).selected{background:linear-gradient(135deg,#fce7f3,#fbcfe8);}
+.grade-btn:nth-child(2).selected{background:linear-gradient(135deg,#e0f2fe,#bae6fd);}
+.grade-btn:nth-child(3).selected{background:linear-gradient(135deg,#d1fae5,#a7f3d0);}
+.grade-btn:nth-child(4).selected{background:linear-gradient(135deg,#fef9c3,#fde68a);}
+.grade-btn:nth-child(5).selected{background:linear-gradient(135deg,#ede9fe,#ddd6fe);}
+.grade-btn:nth-child(6).selected{background:linear-gradient(135deg,#fce7f3,#fbcfe8);}
+
+/* CLASS */
+.class-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+.class-btn {
+  background:var(--white); border:2px solid var(--gray-200); border-radius:14px;
+  padding:16px 8px; display:flex; flex-direction:column; align-items:center; gap:3px;
+  cursor:pointer; transition:all 0.22s cubic-bezier(.34,1.56,.64,1); box-shadow:var(--shadow-sm);
+}
+.class-btn .c-let { font-size:22px; font-weight:900; color:var(--gray-800); }
+.class-btn .c-sub { font-size:11px; color:var(--gray-400); font-weight:600; }
+.class-btn:hover { transform:translateY(-2px) scale(1.03); box-shadow:var(--shadow-md); }
+.class-btn.selected {
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  border-color:transparent; transform:translateY(-2px) scale(1.05);
+  box-shadow:0 6px 20px rgba(99,102,241,0.4);
+}
+.class-btn.selected .c-let, .class-btn.selected .c-sub { color:white; }
+
+/* NAME STEP */
+.sel-bar {
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  border-radius:16px; padding:14px 16px;
+  display:flex; align-items:center; gap:12px;
+  margin-bottom:18px; box-shadow:0 4px 18px rgba(99,102,241,0.3);
+}
+.sel-bar-avatar {
+  width:40px; height:40px; background:rgba(255,255,255,0.25);
+  border-radius:12px; display:flex; align-items:center; justify-content:center;
+  font-size:20px; flex-shrink:0;
+}
+.sel-bar-lbl { font-size:10px; color:rgba(255,255,255,0.75); font-weight:700; letter-spacing:0.08em; text-transform:uppercase; }
+.sel-bar-val { font-size:17px; font-weight:900; color:white; margin-top:1px; }
+
+.name-search-wrap { position:relative; margin-bottom:10px; }
+.name-search {
+  width:100%; background:var(--white);
+  border:2px solid var(--gray-200); color:var(--gray-800);
+  padding:13px 44px 13px 16px; border-radius:14px;
+  font-family:inherit; font-size:14px; outline:none;
+  transition:border-color 0.2s, box-shadow 0.2s; box-shadow:var(--shadow-sm);
+}
+.name-search:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(99,102,241,0.12); }
+.name-search::placeholder { color:var(--gray-400); }
+.search-ico { position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:16px; }
+
+.name-list {
+  background:var(--white); border:2px solid var(--gray-200); border-radius:14px;
+  max-height:210px; overflow-y:auto; margin-bottom:12px; box-shadow:var(--shadow-sm);
+}
+.name-list::-webkit-scrollbar { width:4px; }
+.name-list::-webkit-scrollbar-thumb { background:var(--gray-200); border-radius:2px; }
+
+.name-item {
+  padding:13px 16px; display:flex; align-items:center; gap:10px;
+  cursor:pointer; border-bottom:1px solid var(--gray-100);
+  font-size:14px; font-weight:600; color:var(--gray-800); transition:background 0.15s;
+}
+.name-item:last-child { border-bottom:none; }
+.name-item:hover { background:#f5f3ff; }
+.name-item.selected { background:linear-gradient(90deg,#ede9fe,#fce7f3); color:var(--blue); }
+.ni-ico { font-size:17px; }
+
+.custom-row { display:flex; gap:8px; margin-bottom:14px; }
+.custom-inp {
+  flex:1; background:var(--white); border:2px solid var(--gray-200); color:var(--gray-800);
+  padding:12px 14px; border-radius:12px; font-family:inherit; font-size:14px; outline:none;
+  transition:border-color 0.2s; box-shadow:var(--shadow-sm);
+}
+.custom-inp:focus { border-color:var(--blue); }
+.custom-inp::placeholder { color:var(--gray-400); }
+.custom-add {
+  background:var(--gray-100); border:2px solid var(--gray-200); color:var(--gray-600);
+  padding:12px 14px; border-radius:12px; font-family:inherit; font-size:13px; font-weight:700;
+  cursor:pointer; white-space:nowrap; transition:all 0.2s;
+}
+.custom-add:hover { background:#ede9fe; border-color:var(--blue); color:var(--blue); }
+
+.name-chip {
+  display:inline-flex; align-items:center; gap:6px;
+  background:linear-gradient(135deg,#d1fae5,#a7f3d0);
+  border:1.5px solid #6ee7b7; color:#065f46;
+  border-radius:20px; padding:6px 14px;
+  font-size:13px; font-weight:700; margin-bottom:14px;
+  animation:chipPop 0.3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes chipPop { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+
+/* BUTTONS */
+.confirm-btn {
+  width:100%;
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  border:none; color:white; padding:17px; border-radius:16px;
+  font-family:inherit; font-size:16px; font-weight:900;
+  cursor:pointer; box-shadow:0 6px 24px rgba(99,102,241,0.4);
+  transition:all 0.22s cubic-bezier(.34,1.56,.64,1); letter-spacing:0.02em;
+}
+.confirm-btn:hover { transform:translateY(-3px); box-shadow:0 10px 32px rgba(99,102,241,0.5); }
+.confirm-btn:disabled { opacity:0.35; cursor:not-allowed; transform:none; box-shadow:none; }
+
+.back-btn {
+  width:100%; background:var(--white); border:2px solid var(--gray-200); color:var(--gray-600);
+  padding:13px; border-radius:14px; font-family:inherit; font-size:14px; font-weight:700;
+  cursor:pointer; margin-top:10px; transition:all 0.2s; box-shadow:var(--shadow-sm);
+}
+.back-btn:hover { border-color:var(--blue); color:var(--blue); background:#f5f3ff; }
+
+/* SUCCESS */
+.success-screen { display:none; text-align:center; padding:36px 16px; animation:boom 0.5s cubic-bezier(.34,1.56,.64,1); }
+@keyframes boom { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+.conf-row { font-size:22px; letter-spacing:8px; margin-bottom:14px; animation:slide 2.5s ease-in-out infinite alternate; }
+@keyframes slide { from{transform:translateX(-8px)} to{transform:translateX(8px)} }
+.success-big { font-size:78px; display:block; margin-bottom:12px; animation:wiggle 0.7s ease 0.2s; }
+@keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-12deg)} 75%{transform:rotate(12deg)} }
+.success-title { font-size:25px; font-weight:900; color:var(--gray-800); margin-bottom:6px; }
+.success-sub { font-size:14px; color:var(--gray-400); margin-bottom:22px; }
+.success-card {
+  background:var(--white); border:2px solid var(--gray-100); border-radius:20px;
+  overflow:hidden; margin-bottom:22px; box-shadow:var(--shadow-md);
+}
+.sc-head {
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  padding:11px 18px; color:white; font-size:12px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase;
+}
+.sc-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:13px 18px; border-bottom:1px solid var(--gray-100); font-size:14px;
+}
+.sc-row:last-child { border-bottom:none; }
+.sc-lbl { color:var(--gray-400); font-weight:600; }
+.sc-val { font-weight:800; color:var(--gray-800); }
+
+/* ADMIN LOCK */
+.admin-lock { padding:40px 16px; }
+.lock-card {
+  background:var(--white); border-radius:24px; padding:36px 24px;
+  box-shadow:var(--shadow-lg); border:2px solid var(--gray-100); text-align:center;
+}
+.lock-em { font-size:52px; margin-bottom:10px; display:block; }
+.lock-title { font-size:21px; font-weight:900; color:var(--gray-800); margin-bottom:6px; }
+.lock-sub { font-size:13px; color:var(--gray-400); margin-bottom:16px; line-height:1.6; }
+.pw-hint {
+  display:inline-flex; align-items:center; gap:5px;
+  background:#fef9c3; border:1.5px solid #fde68a; color:#92400e;
+  border-radius:20px; padding:5px 14px; font-size:12px; font-weight:700; margin-bottom:18px;
+}
+.pw-inp {
+  width:100%; background:var(--gray-100); border:2px solid var(--gray-200); color:var(--gray-800);
+  padding:14px; border-radius:14px; font-family:inherit; font-size:18px;
+  letter-spacing:0.3em; text-align:center; outline:none; margin-bottom:10px;
+  transition:border-color 0.2s, box-shadow 0.2s;
+}
+.pw-inp:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(99,102,241,0.12); }
+.pw-btn {
+  width:100%; background:linear-gradient(135deg,var(--blue),var(--pink));
+  border:none; color:white; padding:15px; border-radius:14px;
+  font-family:inherit; font-size:15px; font-weight:800; cursor:pointer;
+  box-shadow:0 4px 18px rgba(99,102,241,0.35); transition:all 0.2s;
+}
+.pw-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(99,102,241,0.45); }
+.pw-err { color:var(--red); font-size:12px; font-weight:700; margin-top:8px; display:none; animation:shake 0.3s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+/* ADMIN DASHBOARD */
+.stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+.stat-card {
+  background:var(--white); border:2px solid var(--gray-100); border-radius:16px;
+  padding:14px 10px; text-align:center; box-shadow:var(--shadow-sm); transition:transform 0.2s;
+}
+.stat-card:hover { transform:translateY(-2px); }
+.stat-ico { font-size:22px; margin-bottom:4px; display:block; }
+.stat-num { font-size:26px; font-weight:900; }
+.stat-card:nth-child(1) .stat-num{color:var(--blue);}
+.stat-card:nth-child(2) .stat-num{color:var(--pink);}
+.stat-card:nth-child(3) .stat-num{color:var(--green);}
+.stat-lbl { font-size:11px; color:var(--gray-400); font-weight:700; margin-top:2px; }
+
+.chart-card, .table-card {
+  background:var(--white); border:2px solid var(--gray-100); border-radius:18px;
+  overflow:hidden; margin-bottom:14px; box-shadow:var(--shadow-sm);
+}
+.card-hd {
+  padding:12px 16px; border-bottom:1px solid var(--gray-100);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.card-title { font-size:13px; font-weight:800; color:var(--gray-800); }
+.cnt-badge {
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  color:white; border-radius:20px; padding:3px 11px; font-size:12px; font-weight:800;
+}
+.chart-body { padding:14px 16px; }
+.bar-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.bar-row:last-child { margin-bottom:0; }
+.b-lbl { font-size:12px; font-weight:800; color:var(--gray-600); width:26px; text-align:right; flex-shrink:0; }
+.b-track { flex:1; background:var(--gray-100); border-radius:8px; height:22px; overflow:hidden; }
+.b-fill {
+  height:100%; border-radius:8px;
+  transition:width 0.7s cubic-bezier(.34,1.56,.64,1);
+  display:flex; align-items:center; padding-left:8px;
+  font-size:12px; font-weight:800; color:white; min-width:28px;
+}
+.bf1{background:linear-gradient(90deg,#f43f5e,#fb923c);}
+.bf2{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+.bf3{background:linear-gradient(90deg,#10b981,#34d399);}
+.bf4{background:linear-gradient(90deg,#3b82f6,#60a5fa);}
+.bf5{background:linear-gradient(90deg,#8b5cf6,#a78bfa);}
+.bf6{background:linear-gradient(90deg,#ec4899,#f472b6);}
+.b-cnt { font-size:13px; font-weight:800; color:var(--gray-800); width:22px; text-align:center; flex-shrink:0; }
+
+.filter-row { display:flex; gap:7px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; }
+.filter-chip {
+  background:var(--white); border:2px solid var(--gray-200); color:var(--gray-600);
+  padding:7px 14px; border-radius:20px; font-family:inherit; font-size:12px; font-weight:800;
+  cursor:pointer; white-space:nowrap; transition:all 0.2s; flex-shrink:0; box-shadow:var(--shadow-sm);
+}
+.filter-chip.active {
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  border-color:transparent; color:white; box-shadow:0 4px 14px rgba(99,102,241,0.3);
+}
+
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead { background:var(--gray-100); }
+th { padding:10px 14px; text-align:left; font-size:10px; font-weight:800; letter-spacing:0.1em; color:var(--gray-400); text-transform:uppercase; white-space:nowrap; }
+td { padding:12px 14px; border-bottom:1px solid var(--gray-100); }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:#fafbff; }
+
+.gp { display:inline-block; padding:3px 9px; border-radius:20px; font-size:12px; font-weight:800; }
+.gp1{background:#fce7f3;color:#be185d} .gp2{background:#fef9c3;color:#92400e}
+.gp3{background:#d1fae5;color:#065f46} .gp4{background:#dbeafe;color:#1e40af}
+.gp5{background:#ede9fe;color:#5b21b6} .gp6{background:#fce7f3;color:#9d174d}
+
+.empty-st { padding:36px; text-align:center; color:var(--gray-400); }
+.empty-st .ei { font-size:38px; display:block; margin-bottom:8px; }
+.empty-st .et { font-size:13px; font-weight:600; }
+
+.divider { height:1px; background:var(--gray-100); margin:14px 0; }
+.danger-btn {
+  width:100%; background:var(--white); border:2px solid #fecaca; color:var(--red);
+  padding:13px; border-radius:14px; font-family:inherit; font-size:13px; font-weight:700;
+  cursor:pointer; margin-bottom:8px; transition:all 0.2s; box-shadow:var(--shadow-sm);
+}
+.danger-btn:hover { background:#fff5f5; border-color:var(--red); }
+.logout-btn {
+  width:100%; background:var(--white); border:2px solid var(--gray-200); color:var(--gray-600);
+  padding:13px; border-radius:14px; font-family:inherit; font-size:13px; font-weight:700;
+  cursor:pointer; transition:all 0.2s; box-shadow:var(--shadow-sm);
+}
+.logout-btn:hover { border-color:var(--blue); color:var(--blue); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <span class="hdr-emoji">🎉</span>
+    <h1>행사 출석 체크</h1>
+    <div class="header-sub">QR코드로 간편하게 참여 확인</div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchView('checkin',this)">✏️ 출석 등록</button>
+    <button class="nav-btn" onclick="switchView('admin',this)">📊 관리자 현황</button>
+  </div>
+
+  <!-- CHECK-IN -->
+  <div class="view active" id="view-checkin">
+    <div id="form-area">
+
+      <div class="steps-row">
+        <div class="step-item"><div class="step-circle active" id="sc1">1</div><div class="step-lbl active" id="sl1">급 선택</div></div>
+        <div class="step-line" id="sln1"></div>
+        <div class="step-item"><div class="step-circle" id="sc2">2</div><div class="step-lbl" id="sl2">반 선택</div></div>
+        <div class="step-line" id="sln2"></div>
+        <div class="step-item"><div class="step-circle" id="sc3">3</div><div class="step-lbl" id="sl3">이름 선택</div></div>
+      </div>
+
+      <div id="step-1">
+        <div class="sec-title">🎓 몇 급인가요?</div>
+        <div class="grade-grid">
+          <button class="grade-btn" onclick="selGrade(1)"><span class="g-em">🥇</span><span class="g-lb">1급</span></button>
+          <button class="grade-btn" onclick="selGrade(2)"><span class="g-em">🥈</span><span class="g-lb">2급</span></button>
+          <button class="grade-btn" onclick="selGrade(3)"><span class="g-em">🥉</span><span class="g-lb">3급</span></button>
+          <button class="grade-btn" onclick="selGrade(4)"><span class="g-em">⭐</span><span class="g-lb">4급</span></button>
+          <button class="grade-btn" onclick="selGrade(5)"><span class="g-em">🌟</span><span class="g-lb">5급</span></button>
+          <button class="grade-btn" onclick="selGrade(6)"><span class="g-em">💫</span><span class="g-lb">6급</span></button>
+        </div>
+      </div>
+
+      <div id="step-2" style="display:none">
+        <div class="sec-title">🏫 어느 반인가요?</div>
+        <div class="class-grid">
+          <button class="class-btn" onclick="selClass('가')"><span class="c-let">가</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('나')"><span class="c-let">나</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('다')"><span class="c-let">다</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('라')"><span class="c-let">라</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('마')"><span class="c-let">마</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('바')"><span class="c-let">바</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('사')"><span class="c-let">사</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('아')"><span class="c-let">아</span><span class="c-sub">반</span></button>
+          <button class="class-btn" onclick="selClass('자')"><span class="c-let">자</span><span class="c-sub">반</span></button>
+        </div>
+        <button class="back-btn" onclick="goBack(1)">← 이전으로</button>
+      </div>
+
+      <div id="step-3" style="display:none">
+        <div class="sel-bar">
+          <div class="sel-bar-avatar">🎓</div>
+          <div>
+            <div class="sel-bar-lbl">선택한 정보</div>
+            <div class="sel-bar-val"><span id="sel-g"></span>급 · <span id="sel-c"></span>반</div>
+          </div>
+        </div>
+
+        <div class="sec-title">👤 이름을 선택하세요</div>
+        <div class="name-search-wrap">
+          <input class="name-search" type="text" placeholder="이름 검색..." id="name-inp" oninput="filterNames()">
+          <span class="search-ico">🔍</span>
+        </div>
+        <div class="name-list" id="name-list"></div>
+
+        <div class="custom-row">
+          <input class="custom-inp" type="text" placeholder="목록에 없으면 직접 입력" id="cust-inp">
+          <button class="custom-add" onclick="selCustom()">＋ 직접 입력</button>
+        </div>
+
+        <div id="name-chip-wrap" style="display:none; margin-bottom:14px;">
+          <div class="name-chip">✅ <span id="chip-name"></span> 선택됨</div>
+        </div>
+
+        <button class="confirm-btn" id="confirm-btn" onclick="confirm_att()" disabled>✅ 출석 확인하기</button>
+        <button class="back-btn" onclick="goBack(2)">← 이전으로</button>
+      </div>
+    </div>
+
+    <div class="success-screen" id="success-screen">
+      <div class="conf-row">🎊 🎈 🎉 🎊 🎈</div>
+      <span class="success-big">🎉</span>
+      <div class="success-title">출석 완료!</div>
+      <div class="success-sub">행사 참여가 성공적으로 등록되었어요 😊</div>
+      <div class="success-card">
+        <div class="sc-head">📋 등록 정보</div>
+        <div class="sc-row"><span class="sc-lbl">급</span><span class="sc-val" id="done-g"></span></div>
+        <div class="sc-row"><span class="sc-lbl">반</span><span class="sc-val" id="done-c"></span></div>
+        <div class="sc-row"><span class="sc-lbl">이름</span><span class="sc-val" id="done-n"></span></div>
+        <div class="sc-row"><span class="sc-lbl">등록 시간</span><span class="sc-val" id="done-t"></span></div>
+      </div>
+      <button class="back-btn" onclick="resetForm()">🔄 다른 학생 등록하기</button>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="view" id="view-admin">
+    <div class="admin-lock" id="admin-lock">
+      <div class="lock-card">
+        <span class="lock-em">🔐</span>
+        <div class="lock-title">관리자 페이지</div>
+        <div class="lock-sub">관리자만 입장할 수 있어요</div>
+        <div class="pw-hint">💡 기본 비밀번호: 1234</div>
+        <input class="pw-inp" type="password" id="pw-inp" placeholder="••••" onkeydown="if(event.key==='Enter')checkPw()">
+        <div class="pw-err" id="pw-err">❌ 비밀번호가 틀렸습니다</div>
+        <br>
+        <button class="pw-btn" onclick="checkPw()">🚀 입장하기</button>
+      </div>
+    </div>
+
+    <div id="admin-content" style="display:none">
+      <div class="stat-grid">
+        <div class="stat-card"><span class="stat-ico">👥</span><div class="stat-num" id="s-total">0</div><div class="stat-lbl">총 참여</div></div>
+        <div class="stat-card"><span class="stat-ico">🏫</span><div class="stat-num" id="s-cls">0</div><div class="stat-lbl">참여 반</div></div>
+        <div class="stat-card"><span class="stat-ico">🎓</span><div class="stat-num" id="s-grd">0</div><div class="stat-lbl">참여 급</div></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-hd"><div class="card-title">📊 급별 현황</div></div>
+        <div class="chart-body" id="grade-chart"></div>
+      </div>
+
+      <div class="sec-title">참여자 명단</div>
+      <div class="filter-row">
+        <button class="filter-chip active" onclick="setFilter('all',this)">🌟 전체</button>
+        <button class="filter-chip" onclick="setFilter('1',this)">1급</button>
+        <button class="filter-chip" onclick="setFilter('2',this)">2급</button>
+        <button class="filter-chip" onclick="setFilter('3',this)">3급</button>
+        <button class="filter-chip" onclick="setFilter('4',this)">4급</button>
+        <button class="filter-chip" onclick="setFilter('5',this)">5급</button>
+        <button class="filter-chip" onclick="setFilter('6',this)">6급</button>
+      </div>
+
+      <div class="table-card">
+        <div class="card-hd">
+          <div class="card-title">참여자 목록</div>
+          <div class="cnt-badge" id="list-badge">0명</div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>#</th><th>급</th><th>반</th><th>이름</th><th>시간</th></tr></thead>
+            <tbody id="att-body"></tbody>
+          </table>
+          <div class="empty-st" id="empty-st"><span class="ei">📭</span><div class="et">아직 등록된 학생이 없어요</div></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <button class="danger-btn" onclick="clearAll()">🗑️ 전체 데이터 초기화</button>
+      <button class="logout-btn" onclick="lockAdmin()">🔒 로그아웃</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PW='1234';
+const NAMES=['김민준','이서연','박지후','최예은','정하은','강민서','조윤아','윤도현','장수아','임지유',
+  '오세훈','한소희','신재원','류지민','문채원','권태양','배은비','송민재','노지현','심하율',
+  '전아름','황선우','안도윤','남궁민','서지우','허윤서','홍예진','고은별','유시온','구나은'];
+
+let selGradeV=null, selClassV=null, selNameV=null, admFilter='all';
+
+// 로컬 파일에서도 동작하는 저장소 (localStorage 우선, 안되면 메모리)
+let _memStore = [];
+function getData(){
+  try{ const v=localStorage.getItem('att'); return v?JSON.parse(v):_memStore; }
+  catch(e){ return _memStore; }
+}
+function saveData(d){
+  _memStore=d;
+  try{ localStorage.setItem('att',JSON.stringify(d)); }catch(e){}
+}
+
+function switchView(v,btn){
+  document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  btn.classList.add('active');
+  if(v==='admin') renderAdmin();
+}
+
+function updSteps(n){
+  [1,2,3].forEach(i=>{
+    const sc=document.getElementById('sc'+i), sl=document.getElementById('sl'+i);
+    sc.className='step-circle'; sl.className='step-lbl';
+    if(i<n){sc.classList.add('done');sl.classList.add('done');sc.textContent='✓';}
+    else sc.textContent=i;
+    if(i===n){sc.classList.add('active');sl.classList.add('active');}
+  });
+  [1,2].forEach(i=>{
+    const l=document.getElementById('sln'+i);
+    l.className='step-line'+(i<n?' done':'');
+  });
+}
+
+function showStep(n){
+  [1,2,3].forEach(i=>document.getElementById('step-'+i).style.display=i===n?'block':'none');
+  updSteps(n);
+}
+
+function selGrade(g){
+  selGradeV=g; selClassV=null; selNameV=null;
+  document.querySelectorAll('.grade-btn').forEach((b,i)=>b.classList.toggle('selected',i+1===g));
+  showStep(2);
+}
+
+function selClass(c){
+  selClassV=c; selNameV=null;
+  document.querySelectorAll('.class-btn').forEach(b=>b.classList.toggle('selected',b.querySelector('.c-let').textContent===c));
+  document.getElementById('sel-g').textContent=selGradeV;
+  document.getElementById('sel-c').textContent=selClassV;
+  document.getElementById('name-inp').value='';
+  document.getElementById('cust-inp').value='';
+  document.getElementById('name-chip-wrap').style.display='none';
+  renderNames(''); updConfirm();
+  showStep(3);
+}
+
+function goBack(s){ selNameV=null; updConfirm(); showStep(s); }
+
+function renderNames(f){
+  const list=document.getElementById('name-list');
+  const names=NAMES.filter(n=>!f||n.includes(f));
+  if(!names.length){list.innerHTML='<div class="empty-st"><span class="ei">🔍</span><div class="et">검색 결과 없음 — 직접 입력해 주세요</div></div>';return;}
+  list.innerHTML=names.map(n=>`<div class="name-item ${selNameV===n?'selected':''}" onclick="pickName('${n}')"><span class="ni-ico">${selNameV===n?'✅':'👤'}</span>${n}</div>`).join('');
+}
+
+function filterNames(){ renderNames(document.getElementById('name-inp').value); }
+
+function pickName(n){
+  selNameV=n;
+  document.getElementById('cust-inp').value='';
+  renderNames(document.getElementById('name-inp').value);
+  showChip(); updConfirm();
+}
+
+function selCustom(){
+  const v=document.getElementById('cust-inp').value.trim();
+  if(!v)return;
+  selNameV=v;
+  renderNames(document.getElementById('name-inp').value);
+  showChip(); updConfirm();
+}
+
+function showChip(){
+  document.getElementById('chip-name').textContent=selNameV;
+  document.getElementById('name-chip-wrap').style.display=selNameV?'block':'none';
+}
+
+function updConfirm(){ document.getElementById('confirm-btn').disabled=!selNameV; }
+
+function confirm_att(){
+  if(!selGradeV||!selClassV||!selNameV)return;
+  const r={grade:selGradeV,class:selClassV,name:selNameV,time:new Date().toISOString()};
+  const d=getData(); d.push(r); saveData(d);
+  document.getElementById('done-g').textContent=selGradeV+'급';
+  document.getElementById('done-c').textContent=selClassV+'반';
+  document.getElementById('done-n').textContent=selNameV;
+  document.getElementById('done-t').textContent=fmtTime(r.time);
+  document.getElementById('form-area').style.display='none';
+  document.getElementById('success-screen').style.display='block';
+}
+
+function resetForm(){
+  selGradeV=null; selClassV=null; selNameV=null;
+  document.getElementById('form-area').style.display='block';
+  document.getElementById('success-screen').style.display='none';
+  document.querySelectorAll('.grade-btn,.class-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('name-chip-wrap').style.display='none';
+  document.getElementById('cust-inp').value='';
+  document.getElementById('name-inp').value='';
+  document.getElementById('confirm-btn').disabled=true;
+  showStep(1);
+}
+
+function fmtTime(iso){
+  const d=new Date(iso);
+  return d.toLocaleDateString('ko-KR')+' '+d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+}
+
+function checkPw(){
+  if(document.getElementById('pw-inp').value===PW){
+    document.getElementById('admin-lock').style.display='none';
+    document.getElementById('admin-content').style.display='block';
+    renderAdmin();
+  } else {
+    document.getElementById('pw-err').style.display='block';
+    document.getElementById('pw-inp').value='';
+  }
+}
+
+function lockAdmin(){
+  document.getElementById('admin-lock').style.display='block';
+  document.getElementById('admin-content').style.display='none';
+  document.getElementById('pw-inp').value='';
+  document.getElementById('pw-err').style.display='none';
+}
+
+function setFilter(f,btn){
+  admFilter=f;
+  document.querySelectorAll('.filter-chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAdmin();
+}
+
+const gpCls=['gp1','gp2','gp3','gp4','gp5','gp6'];
+const bfCls=['bf1','bf2','bf3','bf4','bf5','bf6'];
+
+function renderAdmin(){
+  const data=getData();
+  document.getElementById('s-total').textContent=data.length;
+  document.getElementById('s-cls').textContent=new Set(data.map(d=>d.grade+d.class)).size;
+  document.getElementById('s-grd').textContent=new Set(data.map(d=>d.grade)).size;
+
+  const mx=Math.max(...[1,2,3,4,5,6].map(g=>data.filter(d=>d.grade===g).length),1);
+  document.getElementById('grade-chart').innerHTML=[1,2,3,4,5,6].map((g,i)=>{
+    const cnt=data.filter(d=>d.grade===g).length;
+    const pct=Math.round(cnt/mx*100);
+    return `<div class="bar-row">
+      <div class="b-lbl">${g}급</div>
+      <div class="b-track"><div class="${bfCls[i]} b-fill" style="width:${cnt?pct:0}%">${cnt||''}</div></div>
+      <div class="b-cnt">${cnt}</div>
+    </div>`;
+  }).join('');
+
+  let filtered=admFilter==='all'?data:data.filter(d=>String(d.grade)===admFilter);
+  filtered=[...filtered].sort((a,b)=>a.grade-b.grade||a.class.localeCompare(b.class)||a.name.localeCompare(b.name));
+
+  document.getElementById('list-badge').textContent=filtered.length+'명';
+  const tbody=document.getElementById('att-body');
+  const empty=document.getElementById('empty-st');
+
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map((r,i)=>`<tr>
+    <td style="color:var(--gray-400);font-size:12px">${i+1}</td>
+    <td><span class="gp ${gpCls[r.grade-1]}">${r.grade}급</span></td>
+    <td style="font-weight:700">${r.class}반</td>
+    <td style="font-weight:700;color:var(--gray-800)">${r.name}</td>
+    <td style="font-size:11px;color:var(--gray-400);white-space:nowrap">${fmtTime(r.time)}</td>
+  </tr>`).join('');
+}
+
+function clearAll(){
+  if(confirm('정말 모든 출석 데이터를 초기화할까요?\n이 작업은 되돌릴 수 없습니다.')){
+    localStorage.removeItem('att'); _memStore=[]; renderAdmin();
+  }
+}
+
+showStep(1);
+</script>
+</body>
+</html>
